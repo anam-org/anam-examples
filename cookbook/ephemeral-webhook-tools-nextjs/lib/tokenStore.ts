@@ -23,7 +23,10 @@ async function readStore(): Promise<Record<string, TokenRecord>> {
 
 async function writeStore(data: Record<string, TokenRecord>): Promise<void> {
   await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
-  await fs.writeFile(STORE_PATH, JSON.stringify(data, null, 2), "utf8");
+  await fs.writeFile(STORE_PATH, JSON.stringify(data, null, 2), {
+    encoding: "utf8",
+    mode: 0o600, // Refresh tokens: readable only by you
+  });
 }
 
 export async function saveTokenRecord(record: TokenRecord): Promise<void> {

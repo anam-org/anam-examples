@@ -142,6 +142,8 @@ export function TransparentAvatarExperience() {
       });
 
       await client.streamToVideoElement(videoElementId);
+      // The SDK can't stop a session that is still starting, so stop it now
+      if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
       if (!isCurrent()) return;
       closeClient();

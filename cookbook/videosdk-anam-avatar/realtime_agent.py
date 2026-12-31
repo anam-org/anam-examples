@@ -37,12 +37,10 @@ async def get_weather(location: str):
     Args:
         location: The location to get the weather for
     """
-    geocode_url = (
-            "https://geocoding-api.open-meteo.com/v1/search"
-            f"?name={location}&count=1&language=en&format=json"
-        )
+    geocode_url = "https://geocoding-api.open-meteo.com/v1/search"
+    geocode_params = {"name": location, "count": 1, "language": "en", "format": "json"}
     async with aiohttp.ClientSession() as session:
-        async with session.get(geocode_url) as response:
+        async with session.get(geocode_url, params=geocode_params) as response:
             data = await response.json()
         results = data.get("results") or []
         if not results:

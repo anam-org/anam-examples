@@ -204,18 +204,21 @@ export function PauseResumePlayer() {
       clientRef.current = client;
 
       client.addListener(AnamEvent.SESSION_READY, () => {
+        if (!isCurrent()) return;
         setConnectionState("connected");
         setSessionCount((count) => count + 1);
       });
 
       // Context sent before the data channel opens is dropped without an error
       client.addListener(AnamEvent.DATA_CHANNEL_OPEN, () => {
+        if (!isCurrent()) return;
         const context = pendingResumeContextRef.current;
         pendingResumeContextRef.current = "";
         if (context) client.addContext(context);
       });
 
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (history: Message[]) => {
+        if (!isCurrent()) return;
         mergeTranscript(
           history.map((message) => ({
             ...message,
@@ -228,7 +231,7 @@ export function PauseResumePlayer() {
       client.addListener(
         AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED,
         (event: MessageStreamEvent) => {
-          handleMessageStreamEvent(event, localSessionNumber);
+          if (isCurrent()) handleMessageStreamEvent(event, localSessionNumber);
         }
       );
 
@@ -245,6 +248,8 @@ export function PauseResumePlayer() {
       });
 
       await client.streamToVideoElement("avatar-video");
+      // The SDK can't stop a session that is still starting, so stop it now
+      if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
       if (!isCurrent()) return;
       void stopCurrentClient().catch(console.error);

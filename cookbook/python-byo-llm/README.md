@@ -1,10 +1,10 @@
 # Python BYO LLM: Anam TTS and avatar
 
-You run your own LLM; Anam handles TTS and avatar in a single pipeline. Send your LLM's output via `send_talk_stream()`—Anam converts it to speech and renders the avatar.
+You run your own LLM; Anam handles TTS and avatar in a single pipeline. Send your LLM's output via `talk_stream.send()`. Anam converts it to speech and renders the avatar.
 
 **Key:** `llm_id="CUSTOMER_CLIENT_V1"` disables Anam's LLM in the orchestration layer. You provide the text; Anam does TTS + avatar only.
 
-**Key:** Use `on_talk_stream_interrupted` callback to end the current turn, flush the remaining text in the buffer/response and create a new talk_message_stream.
+**Key:** When the user interrupts, the `TALK_STREAM_INTERRUPTED` handler discards the text that hasn't been sent and starts a new turn with `session.create_talk_stream()`.
 
 ## Prerequisites
 

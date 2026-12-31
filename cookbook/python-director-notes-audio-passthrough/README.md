@@ -1,6 +1,6 @@
 # Audio passthrough with Director Notes cues
 
-Type a line of text and the Anam avatar speaks it. [Cartesia](https://cartesia.ai) Sonic 3.5 synthesises the audio; Anam runs **face generation only** (audio passthrough). The `[tags]` you write drive both the voice and the face:
+Type a line of text and the Anam avatar speaks it. [Cartesia](https://cartesia.ai) Sonic 3.5 synthesises the audio; Anam runs **face generation only** (audio passthrough). The `[tags]` you write drive the face, and `[laughter]` drives the voice too:
 
 - **Voice** — Cartesia's own reading of the text (Sonic interprets emotional subtext), with `[laughter]` kept inline so the voice actually laughs.
 - **Face** — each tag is sent as an Anam **Director Notes cue** over the WebRTC data channel, timed to the spoken word using Cartesia's word-level timestamps.

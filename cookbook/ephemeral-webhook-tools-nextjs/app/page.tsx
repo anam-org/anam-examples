@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createClient, AnamEvent, type AnamClient } from "@anam-ai/js-sdk";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createClient, AnamEvent, ConnectionClosedCode, type AnamClient } from "@anam-ai/js-sdk";
 import { BookingsPanel } from "./_components/bookings-panel";
 
 type Status =
@@ -31,18 +31,18 @@ export default function Home() {
   }, []);
 
   // Also cancels a start that is still waiting for its token
-  async function closeClient() {
+  const closeClient = useCallback(async () => {
     attemptRef.current += 1;
     const client = clientRef.current;
     clientRef.current = null;
     await client?.stopStreaming().catch(() => {});
-  }
+  }, []);
 
   useEffect(() => {
     return () => {
       void closeClient();
     };
-  }, []);
+  }, [closeClient]);
 
   async function startSession() {
     void closeClient();
@@ -68,9 +68,14 @@ export default function Home() {
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
         if (isCurrent()) setStatus("live");
       });
-      client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
+      client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
         if (!isCurrent()) return;
         void closeClient();
+        if (reason !== ConnectionClosedCode.NORMAL) {
+          setError(details || `Connection closed: ${reason}`);
+          setStatus("error");
+          return;
+        }
         setStatus("ended");
       });
       client.addListener(AnamEvent.TOOL_CALL_COMPLETED, (payload) => {
@@ -80,6 +85,8 @@ export default function Home() {
       });
 
       await client.streamToVideoElement("avatar-video");
+      // The SDK can't stop a session that is still starting, so stop it now
+      if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
       if (!isCurrent()) return;
       void closeClient();

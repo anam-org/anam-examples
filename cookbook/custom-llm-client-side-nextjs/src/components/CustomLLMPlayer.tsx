@@ -210,6 +210,8 @@ export function CustomLLMPlayer() {
       });
 
       await client.streamToVideoElement("avatar-video");
+      // The SDK can't stop a session that is still starting, so stop it now
+      if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
       if (!isCurrent()) return;
       closeClient();

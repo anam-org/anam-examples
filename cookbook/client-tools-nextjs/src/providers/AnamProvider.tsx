@@ -65,6 +65,15 @@ export function AnamProvider({ children }: AnamProviderProps) {
   const [error, setError] = useState<string | null>(null);
   const [lastToolCall, setLastToolCall] = useState<string | null>(null);
   const clientRef = useRef<AnamClient | null>(null);
+  const attemptRef = useRef(0);
+
+  // Also cancels a start that is still waiting for its token
+  const closeClient = useCallback(() => {
+    attemptRef.current += 1;
+    const client = clientRef.current;
+    clientRef.current = null;
+    client?.stopStreaming().catch(console.error);
+  }, []);
 
   const handleToolEvent = useCallback(
     async ({ arguments: args }: ToolCallStartedPayload) => {
@@ -88,17 +97,21 @@ export function AnamProvider({ children }: AnamProviderProps) {
   );
 
   const startSession = useCallback(async () => {
+    closeClient();
+    const attempt = attemptRef.current;
+    const isCurrent = () => attemptRef.current === attempt;
     setConnectionState("connecting");
     setError(null);
     setLastToolCall(null);
 
     try {
       const sessionToken = await fetchSessionToken();
+      if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
-        setConnectionState("connected");
+        if (isCurrent()) setConnectionState("connected");
       });
 
       client.registerToolCallHandler("navigate_to_page", {
@@ -106,6 +119,8 @@ export function AnamProvider({ children }: AnamProviderProps) {
       });
 
       client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
+        if (!isCurrent()) return;
+        closeClient();
         if (reason !== ConnectionClosedCode.NORMAL) {
           setError(details || `Connection closed: ${reason}`);
           setConnectionState("error");
@@ -115,29 +130,24 @@ export function AnamProvider({ children }: AnamProviderProps) {
       });
 
       await client.streamToVideoElement("avatar-video");
+      // The SDK can't stop a session that is still starting, so stop it now
+      if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
+      if (!isCurrent()) return;
+      closeClient();
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");
     }
-  }, [handleToolEvent]);
+  }, [closeClient, handleToolEvent]);
 
   const stopSession = useCallback(() => {
-    if (clientRef.current) {
-      clientRef.current.stopStreaming();
-      clientRef.current = null;
-    }
+    closeClient();
     setConnectionState("idle");
     setLastToolCall(null);
-  }, []);
+  }, [closeClient]);
 
   // Cleanup on unmount (only when the entire app unmounts, not on navigation)
-  useEffect(() => {
-    return () => {
-      if (clientRef.current) {
-        clientRef.current.stopStreaming();
-      }
-    };
-  }, []);
+  useEffect(() => closeClient, [closeClient]);
 
   return (
     <AnamContext.Provider

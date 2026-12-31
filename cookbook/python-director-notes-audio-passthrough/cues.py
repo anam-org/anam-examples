@@ -124,6 +124,9 @@ class CueTimer:
     def flush(self) -> list[tuple[str, float]]:
         """Emit cues for any segments left unstarted (empty or unmatched) at the end."""
         out: list[tuple[str, float]] = []
+        if self._word_i > 0:  # this segment's cue went out with its first word
+            self._i += 1
+            self._word_i = 0
         while self._i < len(self._segs):
             cue, _ = self._segs[self._i]
             if cue:

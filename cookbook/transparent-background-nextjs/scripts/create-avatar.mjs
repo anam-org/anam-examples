@@ -59,9 +59,9 @@ if (!response.ok) {
 const avatarId = data.id || data.avatarId || data.data?.id;
 
 if (!avatarId) {
-  console.log("Avatar created, but no id field was found in the response:");
-  console.log(JSON.stringify(data, null, 2));
-  process.exit(0);
+  console.error("Avatar created, but no id field was found in the response:");
+  console.error(JSON.stringify(data, null, 2));
+  process.exit(1);
 }
 
 console.log(`Created avatar "${data.displayName || displayName}"`);

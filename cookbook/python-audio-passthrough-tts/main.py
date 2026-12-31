@@ -185,7 +185,10 @@ async def run(
 
         # Get PCM audio (now that we're ready to send)
         print(f"Converting to speech: {text[:50]}...")
-        pcm_bytes = get_pcm_from_elevenlabs(text, elevenlabs_voice_id, elevenlabs_api_key)
+        # In a thread, so the video keeps playing while ElevenLabs works
+        pcm_bytes = await asyncio.to_thread(
+            get_pcm_from_elevenlabs, text, elevenlabs_voice_id, elevenlabs_api_key
+        )
 
         # Send TTS to avatar
         agent = session.create_agent_audio_input_stream(
@@ -240,7 +243,7 @@ def main() -> None:
                     audio_player=audio_player,
                 )
             )
-        except ValueError as e:
+        except Exception as e:  # noqa: BLE001 - show any error and close the window
             print(f"Error: {e}", file=sys.stderr)
             display.stop()
 

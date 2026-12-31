@@ -92,7 +92,9 @@ test("token route returns JSON for network, parsing, and missing-token failures"
 });
 
 test("token route handles missing config, upstream rejection, and success", async () => {
-  assert.equal((await tokenRoute(() => assert.fail("must not fetch"), "")()).status, 500);
+  let fetched = false; // The route catches errors, so a throw here wouldn't fail the test
+  assert.equal((await tokenRoute(async () => { fetched = true; }, "")()).status, 500);
+  assert.equal(fetched, false);
   assert.equal((await tokenRoute(async () => ({ ok: false, status: 429 }))()).status, 429);
   const result = await tokenRoute(async (_url, options) => {
     assert.equal(options.headers.Authorization, "Bearer test-key");
