@@ -88,7 +88,16 @@ export function TransparentAvatarExperience() {
   const [showControls, setShowControls] = useState(true);
   const [showRestoreControl, setShowRestoreControl] = useState(false);
   const clientRef = useRef<AnamClient | null>(null);
+  const attemptRef = useRef(0);
   const restoreTimerRef = useRef<number | null>(null);
+
+  // Also cancels a start that is still waiting for its token
+  const closeClient = useCallback(() => {
+    attemptRef.current += 1;
+    const client = clientRef.current;
+    clientRef.current = null;
+    client?.stopStreaming().catch(console.error);
+  }, []);
 
   const handleSceneTool = useCallback(async (payload: ToolCallStartedPayload) => {
     const requestedScene = payload.arguments.scene;
@@ -98,23 +107,31 @@ export function TransparentAvatarExperience() {
   }, []);
 
   const startSession = useCallback(async () => {
+    closeClient();
+    const attempt = attemptRef.current;
+    const isCurrent = () => attemptRef.current === attempt;
     setConnectionState("connecting");
     setError(null);
     setMessages([]);
 
     try {
       const sessionToken = await fetchSessionToken();
+      if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
-        setConnectionState("connected");
+        if (isCurrent()) setConnectionState("connected");
       });
-      client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, setMessages);
+      client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, (updated) => {
+        if (isCurrent()) setMessages(updated);
+      });
       client.registerToolCallHandler("set_showcase_scene", {
         onStart: handleSceneTool,
       });
       client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
+        if (!isCurrent()) return;
+        closeClient();
         if (reason === ConnectionClosedCode.NORMAL) {
           setConnectionState("idle");
           return;
@@ -126,17 +143,18 @@ export function TransparentAvatarExperience() {
 
       await client.streamToVideoElement(videoElementId);
     } catch (err) {
+      if (!isCurrent()) return;
+      closeClient();
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");
     }
-  }, [handleSceneTool]);
+  }, [closeClient, handleSceneTool]);
 
   const stopSession = useCallback(() => {
-    clientRef.current?.stopStreaming();
-    clientRef.current = null;
+    closeClient();
     setConnectionState("idle");
     setMessages([]);
-  }, []);
+  }, [closeClient]);
 
   const hideRestoreControlLater = useCallback(() => {
     if (restoreTimerRef.current) {
@@ -170,11 +188,7 @@ export function TransparentAvatarExperience() {
     hideRestoreControlLater();
   }, [hideRestoreControlLater, showControls]);
 
-  useEffect(() => {
-    return () => {
-      clientRef.current?.stopStreaming();
-    };
-  }, []);
+  useEffect(() => closeClient, [closeClient]);
 
   useEffect(() => {
     if (showControls) return;

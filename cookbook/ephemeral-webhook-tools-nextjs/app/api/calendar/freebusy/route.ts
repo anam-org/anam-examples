@@ -25,6 +25,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "window_start, window_end and duration_minutes are all required" });
   }
 
+  if (!(duration_minutes > 0)) {
+    return NextResponse.json({ error: "duration_minutes must be more than 0" });
+  }
+
   const calendar = await getCalendarClient(userId);
   const { data } = await calendar.freebusy.query({
     requestBody: {
@@ -37,6 +41,10 @@ export async function POST(req: NextRequest) {
 
   const busy: { start: string; end: string }[] = [];
   for (const entry of Object.values(data.calendars ?? {})) {
+    // Google reports a failed lookup here, with no busy times
+    if (entry.errors?.length) {
+      return NextResponse.json({ error: "Couldn't read the calendar, so free times are unknown" });
+    }
     for (const b of entry.busy ?? []) {
       if (b.start && b.end) busy.push({ start: b.start, end: b.end });
     }

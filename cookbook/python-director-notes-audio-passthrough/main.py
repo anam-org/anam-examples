@@ -354,7 +354,8 @@ def main() -> None:
             print(f"Error: {e}", file=sys.stderr)
             display.stop()
 
-    threading.Thread(target=run_async, daemon=True).start()
+    session_thread = threading.Thread(target=run_async, daemon=True)
+    session_thread.start()
     if args.text is None:
         threading.Thread(target=_stdin_loop, args=(speak_ref, display), daemon=True).start()
 
@@ -364,6 +365,7 @@ def main() -> None:
         pass
     finally:
         display.stop()
+        session_thread.join(timeout=2.0)  # Let the session close before the audio device
         audio_player.stop()
 
 

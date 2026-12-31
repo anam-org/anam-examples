@@ -93,6 +93,7 @@ export function PauseResumePlayer() {
   const [lastResumeContext, setLastResumeContext] = useState("");
 
   const clientRef = useRef<AnamClient | null>(null);
+  const attemptRef = useRef(0);
   const messagesRef = useRef<TranscriptMessage[]>([]);
   const pendingResumeContextRef = useRef("");
   const streamBuffersRef = useRef<Record<string, TranscriptMessage>>({});
@@ -137,14 +138,14 @@ export function PauseResumePlayer() {
     setStreamingText(undefined);
   }, [setTranscript]);
 
+  // Also cancels a start that is still waiting for its token
   const stopCurrentClient = useCallback(async () => {
+    attemptRef.current += 1;
     const client = clientRef.current;
     clientRef.current = null;
     flushStreamBuffers();
 
-    if (client?.isStreaming()) {
-      await client.stopStreaming();
-    }
+    await client?.stopStreaming();
   }, [flushStreamBuffers]);
 
   const handleMessageStreamEvent = useCallback(
@@ -190,10 +191,15 @@ export function PauseResumePlayer() {
     pendingResumeContextRef.current = resumeContext;
     setLastResumeContext(resumeContext);
 
+    const attempt = attemptRef.current + 1; // stopCurrentClient adds one
+    const isCurrent = () => attemptRef.current === attempt;
+
     try {
       await stopCurrentClient();
+      if (!isCurrent()) return;
 
       const sessionToken = await fetchSessionToken();
+      if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
 
@@ -228,6 +234,7 @@ export function PauseResumePlayer() {
 
       client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
         if (clientRef.current !== client) return;
+        void stopCurrentClient().catch(console.error);
 
         if (reason !== ConnectionClosedCode.NORMAL) {
           setError(details || `Connection closed: ${reason}`);
@@ -239,7 +246,8 @@ export function PauseResumePlayer() {
 
       await client.streamToVideoElement("avatar-video");
     } catch (err) {
-      clientRef.current = null;
+      if (!isCurrent()) return;
+      void stopCurrentClient().catch(console.error);
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");
     }
@@ -293,7 +301,7 @@ export function PauseResumePlayer() {
 
   useEffect(() => {
     return () => {
-      void stopCurrentClient();
+      void stopCurrentClient().catch(console.error);
     };
   }, [stopCurrentClient]);
 

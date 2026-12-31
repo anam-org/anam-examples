@@ -15,11 +15,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # Env
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
 # Vercel
 .vercel
@@ -45,3 +40,7 @@ Thumbs.db
 
 # Example app specific
 .data
+
+# Env files hold API keys
+.env*
+!.env.example

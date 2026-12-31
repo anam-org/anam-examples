@@ -16,7 +16,7 @@ This demo script is not recommended for production use and only serves to highli
 cd cookbook/python-audio-passthrough-tts
 uv sync
 cp .env.example .env
-# Edit .env: ANAM_API_KEY, ELEVENLABS_API_KEY
+# Edit .env: ANAM_API_KEY, ANAM_AVATAR_ID, ELEVENLABS_API_KEY
 ```
 
 ## Usage

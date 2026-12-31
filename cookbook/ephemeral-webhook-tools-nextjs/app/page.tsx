@@ -18,6 +18,7 @@ export default function Home() {
   const [email, setEmail] = useState<string | null>(null);
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
   const clientRef = useRef<AnamClient | null>(null);
+  const attemptRef = useRef(0);
 
   useEffect(() => {
     fetch("/api/me")
@@ -29,14 +30,24 @@ export default function Home() {
       .catch(() => setStatus("error"));
   }, []);
 
+  // Also cancels a start that is still waiting for its token
+  async function closeClient() {
+    attemptRef.current += 1;
+    const client = clientRef.current;
+    clientRef.current = null;
+    await client?.stopStreaming().catch(() => {});
+  }
+
   useEffect(() => {
     return () => {
-      clientRef.current?.stopStreaming().catch(() => {});
-      clientRef.current = null;
+      void closeClient();
     };
   }, []);
 
   async function startSession() {
+    void closeClient();
+    const attempt = attemptRef.current;
+    const isCurrent = () => attemptRef.current === attempt;
     setError(null);
     setStatus("connecting");
 
@@ -47,6 +58,7 @@ export default function Home() {
         throw new Error(`session-token: ${res.status} ${detail}`);
       }
       const { sessionToken } = (await res.json()) as { sessionToken: string };
+      if (!isCurrent()) return;
 
       const client = createClient(sessionToken, {
         voiceDetection: { endOfSpeechSensitivity: 0.5 },
@@ -54,9 +66,11 @@ export default function Home() {
       clientRef.current = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
-        setStatus("live");
+        if (isCurrent()) setStatus("live");
       });
       client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
+        if (!isCurrent()) return;
+        void closeClient();
         setStatus("ended");
       });
       client.addListener(AnamEvent.TOOL_CALL_COMPLETED, (payload) => {
@@ -67,14 +81,15 @@ export default function Home() {
 
       await client.streamToVideoElement("avatar-video");
     } catch (err) {
+      if (!isCurrent()) return;
+      void closeClient();
       setError((err as Error).message);
       setStatus("error");
     }
   }
 
   async function endSession() {
-    await clientRef.current?.stopStreaming().catch(() => {});
-    clientRef.current = null;
+    await closeClient();
     setStatus("ended");
   }
 

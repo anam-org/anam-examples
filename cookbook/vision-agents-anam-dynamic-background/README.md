@@ -15,10 +15,10 @@ What is added on top of the baseline:
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - Stream API key and secret from [getstream.io](https://getstream.io/try-for-free/)
-- Anam API key and avatar ID from [Anam Lab](https://lab.anam.ai)
+- Anam API key from [Anam Lab](https://lab.anam.ai), and the ID of an avatar in front of a green screen. The [recipe](https://anam.ai/docs/cookbook/vision-agents-anam-dynamic-background) shows how to make one
 - Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
 - Deepgram API key from [Deepgram](https://deepgram.com/)
 

@@ -48,49 +48,65 @@ export function PersonaPlayer() {
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const clientRef = useRef<AnamClient | null>(null);
+  const attemptRef = useRef(0);
+
+  // Also cancels a start that is still waiting for its token
+  const closeClient = useCallback(() => {
+    attemptRef.current += 1;
+    const client = clientRef.current;
+    clientRef.current = null;
+    client?.stopStreaming().catch(console.error);
+  }, []);
 
   const startSession = useCallback(async () => {
+    closeClient();
+    const attempt = attemptRef.current;
+    const isCurrent = () => attemptRef.current === attempt;
     setConnectionState("connecting");
     setError(null);
 
     try {
       const sessionToken = await fetchSessionToken();
+      if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
 
       setupEventListeners(client, {
-        onConnected: () => setConnectionState("connected"),
-        onDisconnected: () => setConnectionState("idle"),
+        onConnected: () => {
+          if (isCurrent()) setConnectionState("connected");
+        },
+        onDisconnected: () => {
+          if (!isCurrent()) return;
+          closeClient();
+          setConnectionState("idle");
+        },
         onError: (message) => {
+          if (!isCurrent()) return;
+          closeClient();
           setError(message);
           setConnectionState("error");
         },
-        onMessagesUpdated: setMessages,
+        onMessagesUpdated: (updated) => {
+          if (isCurrent()) setMessages(updated);
+        },
       });
 
       await client.streamToVideoElement("avatar-video");
     } catch (err) {
+      if (!isCurrent()) return;
+      closeClient();
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");
     }
-  }, []);
+  }, [closeClient]);
 
   const stopSession = useCallback(() => {
-    if (clientRef.current) {
-      clientRef.current.stopStreaming();
-      clientRef.current = null;
-    }
+    closeClient();
     setConnectionState("idle");
     setMessages([]);
-  }, []);
+  }, [closeClient]);
 
-  useEffect(() => {
-    return () => {
-      if (clientRef.current) {
-        clientRef.current.stopStreaming();
-      }
-    };
-  }, []);
+  useEffect(() => closeClient, [closeClient]);
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-4xl mx-auto">
