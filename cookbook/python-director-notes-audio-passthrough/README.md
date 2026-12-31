@@ -15,7 +15,7 @@ This is a demo script to highlight the mechanism — it is not production code.
 - An Anam API key from [lab.anam.ai](https://lab.anam.ai)
 - A Cartesia API key from [cartesia.ai](https://cartesia.ai)
 - **A cara-4 avatar.** Director Notes are ignored on older avatar models — set `ANAM_AVATAR_MODEL=cara-4` and pick a cara-4 avatar in [lab.anam.ai/avatars](https://lab.anam.ai/avatars).
-- **`anam` ≥ 0.8.0.** The first stable release with `send_director_note_cue`.
+- **`anam` ≥ 0.17.0.** Earlier releases can leave a session open if you quit while it connects.
 
 ## Setup
 

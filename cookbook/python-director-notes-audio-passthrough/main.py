@@ -16,7 +16,7 @@ Usage:
     uv run python main.py --text "[warm] Hi. [surprised] Oh! [laughter]"
 
 Requires: ANAM_API_KEY, CARTESIA_API_KEY (see .env.example). Needs a cara-4
-avatar and anam>=0.8.0 (the first stable release with Director Notes cues).
+avatar and anam>=0.17.0.
 """
 
 import argparse
@@ -168,6 +168,8 @@ def _stream_turn(
                 msg = getattr(resp, "message", None) or getattr(resp, "title", "")
                 raise RuntimeError(f"Cartesia error: {msg}")
 
+    if stopped():
+        return audio_bytes_sent
     for tag, at in timer.flush():
         print(f"cue: {tag} @ {at}s")
         send(session.send_director_note_cue(tag, at_seconds=at))
