@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Python script connecting to Anam with audio passthrough: local file and TTS"
 requires-python = ">=3.11"
 dependencies = [
-    "anam>=0.3.0",
+    "anam>=0.17.0",
     "elevenlabs>=1.0.0",
     "opencv-python>=4.9.0",
     "python-dotenv>=1.2.1",

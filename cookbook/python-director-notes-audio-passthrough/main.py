@@ -112,7 +112,9 @@ class AudioPlayer:
             self._stream = None
 
 
-def _stream_turn(cartesia, session, agent, segments, voice_id, model_id, loop) -> int:
+def _stream_turn(
+    cartesia, session, agent, segments, voice_id, model_id, loop, stopped
+) -> int:
     """Stream one turn (blocking — runs in a worker thread).
 
     Cartesia streams audio chunks and word timestamps; we forward each audio
@@ -121,11 +123,12 @@ def _stream_turn(cartesia, session, agent, segments, voice_id, model_id, loop) -
 
     Cartesia's client is synchronous, so each async Anam send is bridged back
     onto the event loop with run_coroutine_threadsafe(...).result() — which also
-    gives natural backpressure and preserves ordering.
+    gives natural backpressure and preserves ordering. `stopped()` turns true
+    when you quit, so this thread ends too.
     """
 
     def send(coro):
-        return asyncio.run_coroutine_threadsafe(coro, loop).result()
+        return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=10)
 
     timer = CueTimer(segments)
     audio_bytes_sent = 0
@@ -148,6 +151,8 @@ def _stream_turn(cartesia, session, agent, segments, voice_id, model_id, loop) -
         ctx.no_more_inputs()
 
         for resp in ctx.receive():
+            if stopped():
+                return audio_bytes_sent
             kind = getattr(resp, "type", None)
             if kind == "chunk":
                 audio = getattr(resp, "audio", None)
@@ -229,7 +234,16 @@ async def run(
             # forwarded as they arrive, so the avatar starts speaking almost at once.
             try:
                 audio_bytes_sent = await loop.run_in_executor(
-                    None, _stream_turn, cartesia, session, agent, segments, voice_id, model_id, loop
+                    None,
+                    _stream_turn,
+                    cartesia,
+                    session,
+                    agent,
+                    segments,
+                    voice_id,
+                    model_id,
+                    loop,
+                    lambda: not display.is_running(),
                 )
             finally:
                 await agent.end_sequence()
@@ -339,6 +353,8 @@ def main() -> None:
     async def main_task() -> None:
         worker["loop"] = asyncio.get_running_loop()
         worker["task"] = asyncio.current_task()
+        if not display.is_running():
+            return  # You quit before this task existed, so nothing would cancel it
         await run(
             anam_key=anam_key,
             avatar_id=avatar_id,

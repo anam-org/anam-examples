@@ -224,7 +224,7 @@ wheels = [
 
 [[package]]
 name = "anam"
-version = "0.12.0"
+version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -235,9 +235,9 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/44/be/95d0203ae938f3dd9f174592c9a129dd09182076ae1e62e748df563687ac/anam-0.12.0.tar.gz", hash = "sha256:8d01466e4da2e477763ef36160ee41655868560267236de0ebd3067e77fad53e", size = 46361, upload-time = "2026-10-01T16:34:58.012Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c5/09/3fc84415adfb98c8b9caf1896a5f2d0ee25563c5100dbba214b6ccf12df3/anam-0.17.0.tar.gz", hash = "sha256:8226bc572aa92f0dd26235bba6b7d761c06c34c7c17d4f69ac85b0ea83c20559", size = 65538, upload-time = "2026-12-21T12:02:55.23Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/83/a5/1647191900b17add19119a9ea8ad2bf0bd7d987ab070ff8962a5411cbdb6/anam-0.12.0-py3-none-any.whl", hash = "sha256:86fac4a60be5cedc309622a8752139faaa00faa0a98339ba28daac7573489238", size = 44810, upload-time = "2026-10-01T16:34:56.493Z" },
+    { url = "https://files.pythonhosted.org/packages/72/52/9fe71105d56f84217bb7d6270717ec96e56237ff0a6ff293470303df5f3a/anam-0.17.0-py3-none-any.whl", hash = "sha256:5c75754f97dfcd1eecd4d8d00ea8440f99dd902d96304c98304d682d0e9bb77f", size = 61048, upload-time = "2026-12-21T12:02:53.878Z" },
 ]
 
 [[package]]
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anam", specifier = ">=0.8.0" },
+    { name = "anam", specifier = ">=0.17.0" },
     { name = "cartesia", specifier = ">=3.3.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "opencv-python", specifier = ">=4.9.0" },

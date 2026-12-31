@@ -1617,7 +1617,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anam", specifier = ">=0.3.0" },
+    { name = "anam", specifier = ">=0.17.0" },
     { name = "elevenlabs", specifier = ">=1.0.0" },
     { name = "opencv-python", specifier = ">=4.9.0" },
     { name = "python-dotenv", specifier = ">=1.2.1" },

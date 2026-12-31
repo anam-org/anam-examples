@@ -10,7 +10,7 @@ This example demonstrates a client-side integration for using your own language 
 
 ## Setup
 
-You need Node.js 22 or later.
+You need Node.js 22 or later, and [pnpm](https://pnpm.io/installation) 10 or later.
 
 1. Install dependencies:
 

@@ -1101,7 +1101,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anam" },
+    { name = "anam", specifier = ">=0.17.0" },
     { name = "opencv-python", specifier = ">=4.9.0" },
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "sounddevice", specifier = ">=0.4.6" },

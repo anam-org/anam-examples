@@ -236,6 +236,8 @@ def main() -> None:
     async def main_task() -> None:
         worker["loop"] = asyncio.get_running_loop()
         worker["task"] = asyncio.current_task()
+        if not display.is_running():
+            return  # You quit before this task existed, so nothing would cancel it
         await run(
             api_key=api_key,
             avatar_id=avatar_id,
