@@ -333,23 +333,31 @@ def main() -> None:
     audio_player = AudioPlayer()
     audio_player.start()
 
+    # Set once the session starts, so quitting can cancel it
+    worker: dict = {}
+
+    async def main_task() -> None:
+        worker["loop"] = asyncio.get_running_loop()
+        worker["task"] = asyncio.current_task()
+        await run(
+            anam_key=anam_key,
+            avatar_id=avatar_id,
+            avatar_model=avatar_model,
+            baseline_style=baseline_style,
+            cartesia_key=cartesia_key,
+            voice_id=voice_id,
+            model_id=model_id,
+            one_shot=args.text,
+            speak_ref=speak_ref,
+            display=display,
+            audio_player=audio_player,
+        )
+
     def run_async() -> None:
         try:
-            asyncio.run(
-                run(
-                    anam_key=anam_key,
-                    avatar_id=avatar_id,
-                    avatar_model=avatar_model,
-                    baseline_style=baseline_style,
-                    cartesia_key=cartesia_key,
-                    voice_id=voice_id,
-                    model_id=model_id,
-                    one_shot=args.text,
-                    speak_ref=speak_ref,
-                    display=display,
-                    audio_player=audio_player,
-                )
-            )
+            asyncio.run(main_task())
+        except asyncio.CancelledError:
+            pass  # You quit, and the session has closed
         except Exception as e:  # noqa: BLE001 - surface any startup error
             print(f"Error: {e}", file=sys.stderr)
             display.stop()
@@ -365,7 +373,10 @@ def main() -> None:
         pass
     finally:
         display.stop()
-        session_thread.join(timeout=2.0)  # Let the session close before the audio device
+        # Cancel the session and wait for it to close, so it doesn't keep running
+        if session_thread.is_alive() and "task" in worker:
+            worker["loop"].call_soon_threadsafe(worker["task"].cancel)
+        session_thread.join(timeout=10.0)
         audio_player.stop()
 
 

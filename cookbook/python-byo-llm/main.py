@@ -163,25 +163,25 @@ async def run(
     session_options = SessionOptions(enable_session_replay=False)
     session = await client.connect_async(session_options=session_options)
 
-    # Wait for backend to be ready before sending TTS chunks
-    await asyncio.wait_for(session_ready.wait(), timeout=30)
+    try:
+        # Wait for backend to be ready before sending TTS chunks
+        await asyncio.wait_for(session_ready.wait(), timeout=30)
 
-    talk_stream = session.create_talk_stream()
-    llm_output_buffer = _load_llm_chunks(llm_output_path)
-    
-    @client.on(AnamEvent.TALK_STREAM_INTERRUPTED)
-    async def on_talk_stream_interrupted(correlation_id: str | None) -> None:
-        print(f"Application level talk stream interruption handling for: {correlation_id}")
-        nonlocal talk_stream
-        # Flush the LLM output buffer to avoid stale output being sent
-        llm_output_buffer.clear()
-        # Create a new talk stream for the new turn
         talk_stream = session.create_talk_stream()
-        follow_up = "Okay, interrupted. What else can I help you with today?"
-        await talk_stream.send(follow_up, end_of_speech=True)
+        llm_output_buffer = _load_llm_chunks(llm_output_path)
+    
+        @client.on(AnamEvent.TALK_STREAM_INTERRUPTED)
+        async def on_talk_stream_interrupted(correlation_id: str | None) -> None:
+            print(f"Application level talk stream interruption handling for: {correlation_id}")
+            nonlocal talk_stream
+            # Flush the LLM output buffer to avoid stale output being sent
+            llm_output_buffer.clear()
+            # Create a new talk stream for the new turn
+            talk_stream = session.create_talk_stream()
+            follow_up = "Okay, interrupted. What else can I help you with today?"
+            await talk_stream.send(follow_up, end_of_speech=True)
         
 
-    try:
         print(f"Session: {session.session_id}")
         print("Press 'q' to quit, 'i' to interrupt\n")
 
@@ -251,17 +251,25 @@ def main() -> None:
     audio_player = AudioPlayer()
     audio_player.start()
 
+    # Set once the session starts, so quitting can cancel it
+    worker: dict = {}
+
+    async def main_task() -> None:
+        worker["loop"] = asyncio.get_running_loop()
+        worker["task"] = asyncio.current_task()
+        await run(
+            api_key=api_key,
+            llm_output_path=args.file,
+            display=display,
+            audio_player=audio_player,
+            on_interrupt_ref=on_interrupt_ref,
+        )
+
     def run_async() -> None:
         try:
-            asyncio.run(
-                run(
-                    api_key=api_key,
-                    llm_output_path=args.file,
-                    display=display,
-                    audio_player=audio_player,
-                    on_interrupt_ref=on_interrupt_ref,
-                )
-            )
+            asyncio.run(main_task())
+        except asyncio.CancelledError:
+            pass  # You quit, and the session has closed
         except Exception as e:
             print(f"Error: {e}", file=sys.stderr)
             display.stop()
@@ -275,8 +283,11 @@ def main() -> None:
         pass
     finally:
         display.stop()
+        # Cancel the session and wait for it to close, so it doesn't keep running
+        if thread.is_alive() and "task" in worker:
+            worker["loop"].call_soon_threadsafe(worker["task"].cancel)
+        thread.join(timeout=10.0)
         audio_player.stop()
-        thread.join(timeout=2.0)
 
 
 if __name__ == "__main__":

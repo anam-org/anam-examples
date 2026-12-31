@@ -70,7 +70,13 @@ export function AvatarDock() {
         });
       }
     } catch (err) {
-      if (attempt.signal.aborted) return;
+      if (attempt.signal.aborted) {
+        // Left while starting, and then the start failed: release this client too
+        void client?.stopStreaming().catch((error) => {
+          console.error("Couldn't stop the avatar session", error);
+        });
+        return;
+      }
       cleanup();
       setError(err instanceof Error ? err.message : "Failed to start session");
       setStatus("error");

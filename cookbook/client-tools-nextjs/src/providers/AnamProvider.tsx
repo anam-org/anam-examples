@@ -104,11 +104,13 @@ export function AnamProvider({ children }: AnamProviderProps) {
     setError(null);
     setLastToolCall(null);
 
+    let startedClient: AnamClient | null = null;
     try {
       const sessionToken = await fetchSessionToken();
       if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
+      startedClient = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
         if (isCurrent()) setConnectionState("connected");
@@ -133,7 +135,11 @@ export function AnamProvider({ children }: AnamProviderProps) {
       // The SDK can't stop a session that is still starting, so stop it now
       if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        // Left while starting, and then the start failed: release this client too
+        startedClient?.stopStreaming().catch(console.error);
+        return;
+      }
       closeClient();
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");

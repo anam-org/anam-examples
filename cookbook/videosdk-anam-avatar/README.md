@@ -44,4 +44,4 @@ When you run the agent, a **playground URL** is printed in the terminal. Open th
 
 - [VideoSDK Anam plugin docs](https://docs.videosdk.live/ai_agents/plugins/avatar/anam-ai)
 - [Anam AI docs](https://anam.ai/docs/introduction/overview)
-- [Cookbook recipe](../../content/recipes/videosdk-anam-avatar.mdx)
+- [Cookbook recipe](https://anam.ai/docs/cookbook/videosdk-anam-avatar)

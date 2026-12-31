@@ -21,8 +21,8 @@ This is the example app for the **Ephemeral webhook tools with per-session signe
 2. Install and run:
 
    ```bash
-   npm install
-   npm run dev
+   pnpm install
+   pnpm dev
    ```
 
 3. Visit `/api/auth/google` to sign in with Google, then `/` to start a conversation.

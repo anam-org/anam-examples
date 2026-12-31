@@ -2,7 +2,7 @@
 name = "python-director-notes-audio-passthrough"
 version = "0.1.0"
 description = "Anam audio passthrough with synced Director Notes cues"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "anam>=0.8.0",            # first stable release with Director Notes cues
     "cartesia>=3.3.0",

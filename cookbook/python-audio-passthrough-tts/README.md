@@ -5,7 +5,7 @@ This demo script is not recommended for production use and only serves to highli
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/) (or pip)
 - Anam API key from [lab.anam.ai](https://lab.anam.ai)
 - ElevenLabs API key from [elevenlabs.io](https://elevenlabs.io)

@@ -11,3 +11,5 @@ dependencies = [
 
 [tool.uv]
 package = false
+# This example's WebRTC library can't connect with cryptography 51
+constraint-dependencies = ["cryptography>=50,<51"]

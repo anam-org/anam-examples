@@ -230,19 +230,27 @@ def main() -> None:
     audio_player = AudioPlayer()
     audio_player.start()
 
+    # Set once the session starts, so quitting can cancel it
+    worker: dict = {}
+
+    async def main_task() -> None:
+        worker["loop"] = asyncio.get_running_loop()
+        worker["task"] = asyncio.current_task()
+        await run(
+            api_key=api_key,
+            avatar_id=avatar_id,
+            text=args.text,
+            elevenlabs_api_key=elevenlabs_key,
+            elevenlabs_voice_id=args.voice,
+            display=display,
+            audio_player=audio_player,
+        )
+
     def run_async() -> None:
         try:
-            asyncio.run(
-                run(
-                    api_key=api_key,
-                    avatar_id=avatar_id,
-                    text=args.text,
-                    elevenlabs_api_key=elevenlabs_key,
-                    elevenlabs_voice_id=args.voice,
-                    display=display,
-                    audio_player=audio_player,
-                )
-            )
+            asyncio.run(main_task())
+        except asyncio.CancelledError:
+            pass  # You quit, and the session has closed
         except Exception as e:  # noqa: BLE001 - show any error and close the window
             print(f"Error: {e}", file=sys.stderr)
             display.stop()
@@ -256,8 +264,11 @@ def main() -> None:
         pass
     finally:
         display.stop()
+        # Cancel the session and wait for it to close, so it doesn't keep running
+        if thread.is_alive() and "task" in worker:
+            worker["loop"].call_soon_threadsafe(worker["task"].cancel)
+        thread.join(timeout=10.0)
         audio_player.stop()
-        thread.join(timeout=2.0)
 
 
 if __name__ == "__main__":

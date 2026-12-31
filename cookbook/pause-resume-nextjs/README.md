@@ -18,7 +18,7 @@ Important limitation: this simulates conversational continuity, not Anam session
 1. Install dependencies:
 
 ```bash
-npm install
+pnpm install
 ```
 
 2. Copy the environment file and add your API key:
@@ -32,7 +32,7 @@ Get your API key from [Anam Lab](https://lab.anam.ai) and add it to `.env.local`
 3. Run the development server:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser.

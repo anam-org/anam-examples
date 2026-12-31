@@ -1,0 +1,5 @@
+packages:
+  - .
+# Next.js 15 asks for an old postcss with known vulnerabilities
+overrides:
+  postcss: ^8.5.23

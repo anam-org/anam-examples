@@ -51,6 +51,7 @@ export default function Home() {
     setError(null);
     setStatus("connecting");
 
+    let startedClient: AnamClient | null = null;
     try {
       const res = await fetch("/api/session-token", { method: "POST" });
       if (!res.ok) {
@@ -64,6 +65,7 @@ export default function Home() {
         voiceDetection: { endOfSpeechSensitivity: 0.5 },
       });
       clientRef.current = client;
+      startedClient = client;
 
       client.addListener(AnamEvent.CONNECTION_ESTABLISHED, () => {
         if (isCurrent()) setStatus("live");
@@ -88,7 +90,11 @@ export default function Home() {
       // The SDK can't stop a session that is still starting, so stop it now
       if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        // Left while starting, and then the start failed: release this client too
+        startedClient?.stopStreaming().catch(console.error);
+        return;
+      }
       void closeClient();
       setError((err as Error).message);
       setStatus("error");

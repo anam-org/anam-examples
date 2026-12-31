@@ -194,6 +194,7 @@ export function PauseResumePlayer() {
     const attempt = attemptRef.current + 1; // stopCurrentClient adds one
     const isCurrent = () => attemptRef.current === attempt;
 
+    let startedClient: AnamClient | null = null;
     try {
       await stopCurrentClient();
       if (!isCurrent()) return;
@@ -202,6 +203,7 @@ export function PauseResumePlayer() {
       if (!isCurrent()) return;
       const client = createClient(sessionToken);
       clientRef.current = client;
+      startedClient = client;
 
       client.addListener(AnamEvent.SESSION_READY, () => {
         if (!isCurrent()) return;
@@ -251,7 +253,11 @@ export function PauseResumePlayer() {
       // The SDK can't stop a session that is still starting, so stop it now
       if (!isCurrent()) client.stopStreaming().catch(console.error);
     } catch (err) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        // Left while starting, and then the start failed: release this client too
+        startedClient?.stopStreaming().catch(console.error);
+        return;
+      }
       void stopCurrentClient().catch(console.error);
       setError(err instanceof Error ? err.message : "Failed to start session");
       setConnectionState("error");

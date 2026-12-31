@@ -172,7 +172,8 @@ test("a failed stream is stopped; old events and rejections cannot affect a retr
   app.unmount();
   app.clients[1].stream.reject(new Error("late failure"));
   await second;
-  assert.equal(app.clients[1].stops, 1);
+  // Once on unmount, and again when the start fails, because the SDK ignores the first while starting
+  assert.equal(app.clients[1].stops, 2);
   assert.equal(app.states.at(-1), "connected");
 });
 
