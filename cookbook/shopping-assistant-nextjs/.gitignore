@@ -1,0 +1,9 @@
+node_modules/
+.next/
+next-env.d.ts
+.vercel/
+*.tsbuildinfo
+
+# Env files hold API keys
+.env*
+!.env.example

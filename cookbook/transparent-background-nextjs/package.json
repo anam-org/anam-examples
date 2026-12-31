@@ -1,0 +1,26 @@
+{
+  "name": "transparent-background-nextjs",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "create-avatar": "node --env-file=.env.local scripts/create-avatar.mjs ./public/greenscreen-david.jpg"
+  },
+  "dependencies": {
+    "@anam-ai/js-sdk": "^4.31.0",
+    "next": "16.4.5",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.5",
+    "typescript": "^5"
+  }
+}
